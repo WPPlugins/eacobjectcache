@@ -1,13 +1,13 @@
 === {eac}ObjectCache - a persistent object cache using a SQLite database to cache WordPress objects. ===
 Plugin URI:         https://eacdoojigger.earthasylum.com/eacobjectcache/
 Author:             [EarthAsylum Consulting](https://www.earthasylum.com)
-Stable tag:         1.4.0
-Last Updated:       27-Jun-2025
+Stable tag:         1.4.1
+Last Updated:       12-Jul-2025
 Requires at least:  5.8
 Tested up to:       6.8
 Requires PHP:       7.4
-Requires EAC:       3.1
 Contributors:       kevinburkholder
+Donate link:        https://github.com/sponsors/EarthAsylum
 License:            GPLv3 or later
 License URI:        https://www.gnu.org/licenses/gpl.html
 Tags:               persistent object cache, object cache, wp cache, sqlite, performance, {eac}Doojigger,
@@ -18,7 +18,7 @@ GitHub URI:         https://github.com/EarthAsylum/eacObjectCache
 
 == Description ==
 
-The _{eac}Doojigger Object Cache_ ({eac}ObjectCache) is a light-weight and very efficient drop-in persistent object cache that uses a fast SQLite database to cache WordPress objects.
+The _{eac}ObjectCache_ is a light-weight and very efficient drop-in persistent object cache that uses a fast SQLite database to cache WordPress objects.
 
 See [The WordPress Object Cache](https://developer.wordpress.org/reference/classes/wp_object_cache/)
 
@@ -173,7 +173,19 @@ When using the default WordPress object cache, object expiration isn't very impo
 
 _\*  Transients with no expiration overide this setting and are allowed (as that is the normal WordPress functionality)._
 
-_\*  More often than not, unexpired objects are updated when the source data has changed and do not present any issues._
+_\*  Usually, but not always, unexpired objects are updated when the source data has changed and do not present any issues._
+
+* * *
+
++   To set the default expiration time (in seconds) by group name:
+
+```
+    define( 'EAC_OBJECT_CACHE_GROUP_EXPIRE', array( 'group' => -1|0|int, ... ) );
+```
+
+This option allows for setting the expiration time for specific object groups.
+
+See also `wp_cache_add_group_expire( $groups )`.
 
 * * *
 
@@ -257,8 +269,8 @@ Pre-fetching a group of records may be much faster than loading each key individ
 +   To disable the importing and/or exporting of transients:
 
 ```
-	define( 'EAC_OBJECT_CACHE_DISABLE_TRANSIENT_IMPORT, true );
-	define( 'EAC_OBJECT_CACHE_DISABLE_TRANSIENT_EXPORT, true );
+	define( 'EAC_OBJECT_CACHE_DISABLE_TRANSIENT_IMPORT', true );
+	define( 'EAC_OBJECT_CACHE_DISABLE_TRANSIENT_EXPORT', true );
 ```
 
 = Utility methods =
@@ -391,6 +403,8 @@ wp_cache_add_permanent_groups( $groups )
 
 wp_cache_add_prefetch_groups( $groups )
 
+wp_cache_add_group_expire( $groups )
+
 [wp_cache_switch_to_blog](https://developer.wordpress.org/reference/functions/wp_cache_switch_to_blog/)( $blog_id )
 
 
@@ -437,6 +451,20 @@ wp_cache_add_prefetch_groups( $groups )
         $result = $wpdb->query( $wpdb->prepare( 'SELECT...' ) );
         wp_cache_set( 'my_query_result', $result, 'my_query_group:sitewide', DAY_IN_SECONDS );
     }
+
+    /*
+     * set a default expiration time by group
+     */
+    if (wp_cache_supports( 'group_expire' )) {
+        wp_cache_add_group_expire( [ 
+            'comment-queries'		=> WEEK_IN_SECONDS,
+            'site-queries'			=> WEEK_IN_SECONDS,
+            'network-queries'		=> WEEK_IN_SECONDS,
+            'post-queries'			=> WEEK_IN_SECONDS,
+            'term-queries'			=> WEEK_IN_SECONDS,
+            'user-queries'			=> WEEK_IN_SECONDS,
+        ] );
+    }
 ```
 
 
@@ -444,9 +472,9 @@ wp_cache_add_prefetch_groups( $groups )
 
 *{eac}ObjectCache* is an extension plugin to and is fully functional with installation and registration of [{eac}Doojigger](https://eacDoojigger.earthasylum.com/).
 
-However, the core `object-cache.php` file may be installed without {eac}Doojigger (referred to as 'detached' mode).
+However, the core *object-cache.php* file may be installed without {eac}Doojigger (referred to as 'detached' mode).
 
-In detached mode, the plugin will attempt to copy the `object-cache.php` file to the `/wp-content` folder on activation, or you may manually copy the `object-cache.php` file from the plugin `/src` folder to the `/wp-content` folder to activate. Options can then be set using the documented PHP constants in the `wp-config.php` file.
+In detached mode, the plugin will attempt to copy the *object-cache.php* file to the `/wp-content` folder on activation, or you may manually copy the *object-cache.php* file from the plugin `/src` folder to the `/wp-content` folder to activate. Options can then be set using the documented PHP constants in the `wp-config.php` file.
 
 = Automatic Plugin Installation =
 
@@ -489,9 +517,9 @@ Once installed and activated, options for this extension will show in the 'Objec
 
 *{eac}ObjectCache* is an extension plugin to and is fully functional with installation and registration of [{eac}Doojigger](https://eacDoojigger.earthasylum.com/).
 
-However, the core `object-cache.php` file may be installed without {eac}Doojigger - referred to as 'detached' mode.
+However, the core *object-cache.php* file may be installed without {eac}Doojigger - referred to as 'detached' mode.
 
-In detached mode, the plugin will attempt to copy the `object-cache.php` file to the `/wp-content` folder on activation, or you may manually copy the `object-cache.php` file from the plugin `/src` folder to the `/wp-content` folder to activate. Options can then be set using the documented PHP constants in the `wp-config.php` file.
+In detached mode, the plugin will attempt to copy the *object-cache.php* file to the `/wp-content` folder on activation, or you may manually copy the *object-cache.php* file from the plugin `/src` folder to the `/wp-content` folder to activate. Options can then be set using the documented PHP constants in the `wp-config.php` file.
 
 = See Also =
 
@@ -510,6 +538,14 @@ You should receive a copy of the GNU General Public License along with this prog
 
 
 == Changelog ==
+
+= Version 1.4.1 – July 12, 2025 =
+
++   Implemented `cache_clear_query_groups()` on `wp_cache_set_last_changed` hook to invalidate group cache for query groups.
+    +   See https://make.wordpress.org/core/2023/07/17/improvements-to-the-cache-api-in-wordpress-6-3/
++   New `wp_cache_add_group_expire( $groups )` to set default ttl by group.
++   New `EAC_OBJECT_CACHE_GROUP_EXPIRE` to set default ttl by group.
++   Use `instanceof` instead of `is_a()` when checking `WP_Object_Cache`.
 
 = Version 1.4.0 – June 27, 2025 =
 
